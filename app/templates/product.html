@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Product{% endblock %}
+{% block content %}
+<div class="vuln-tag">📝 XSS — STORED CROSS-SITE SCRIPTING DEMO</div>
+
+{% if product %}
+<h1>{{ product.name }}</h1>
+<div class="grid-2">
+  <div>
+    <div class="card">
+      <div class="card-header">PRODUCT DETAILS</div>
+      <div style="font-size:1.5rem;font-weight:700;color:var(--green);margin-bottom:0.5rem;">${{ product.price }}</div>
+      <p>{{ product.description }}</p>
+      <button class="btn btn-green" style="margin-top:0.5rem;">Add to Cart</button>
+    </div>
+  </div>
+  <div>
+    <div class="card">
+      <div class="card-header">NAVIGATION</div>
+      <div class="flex gap1 wrap">
+        <a href="/product/1" class="btn btn-ghost" style="font-size:0.78rem;">Laptop</a>
+        <a href="/product/2" class="btn btn-ghost" style="font-size:0.78rem;">Phone</a>
+        <a href="/product/3" class="btn btn-ghost" style="font-size:0.78rem;">Tablet</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1.5rem;">
+  <div class="card-header">COMMENTS <span class="text-red">(XSS vulnerable — HTML not escaped!)</span></div>
+  {% if comments %}
+  {% for c in comments %}
+  <div style="padding:0.75rem 0;border-bottom:1px solid var(--border);">
+    <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-dim);margin-bottom:0.3rem;">{{ c.username }}</div>
+    <div>{{ c.comment | safe }}</div>
+  </div>
+  {% endfor %}
+  {% else %}
+  <p class="text-dim">No comments yet. Be the first!</p>
+  {% endif %}
+</div>
+
+<div class="attack-panel" style="margin-top:1rem;">
+  <div class="card-header">💥 POST XSS PAYLOAD AS COMMENT</div>
+  <form method="POST" action="/comment">
+    <input type="hidden" name="product_id" value="{{ product.id }}">
+    <label>COMMENT (try an XSS payload!)</label>
+    <textarea name="comment" rows="3" placeholder="Try: <script>alert('XSS! Cookie: '+document.cookie)</script>"></textarea>
+    <button type="submit" class="btn btn-attack">Post Comment (XSS!)</button>
+  </form>
+  <div style="margin-top:0.75rem;font-family:var(--font-mono);font-size:0.75rem;color:var(--text-dim);">
+    The comment is stored in the DB and rendered with <code>| safe</code> — meaning raw HTML/JS executes for EVERY visitor.
+  </div>
+</div>
+
+<div style="margin-top:1rem;">
+  <a href="/vuln/xss" class="btn btn-green">📖 Learn About XSS →</a>
+</div>
+{% else %}
+<div class="alert alert-error">Product not found.</div>
+{% endif %}
+{% endblock %}

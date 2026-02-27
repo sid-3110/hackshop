@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}A07 - Auth Failures{% endblock %}
+{% block a07_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">🔑 A07:2021 — IDENTIFICATION & AUTHENTICATION FAILURES &nbsp;|&nbsp; <span style="color:var(--orange);">HIGH</span></div>
+<h1>Authentication & Session Failures</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Weak authentication that allows attackers to impersonate users or forge tokens.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>When authentication is broken, attackers can become other users without their passwords. Common failures:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Weak tokens that can be guessed or forged</li>
+    <li>Tokens that don't expire</li>
+    <li>Accepting unsigned or weakly signed tokens</li>
+    <li>No multi-factor authentication</li>
+  </ul>
+  <p><strong>HackShop uses Base64 "tokens"</strong> — which is just encoding, not encryption. Any attacker can decode, modify, and re-encode to forge any identity.</p>
+</div>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK — Token Forgery</div>
+    <p>Get a token, decode it from Base64, change the contents to give yourself admin, re-encode, and use it.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.8rem;line-height:2;margin:1rem 0;">
+      <div class="text-dim">Step 1: Get a token</div>
+      <div>GET <span class="text-green">/api/token?username=alice</span></div>
+      <div class="text-red">→ "YWxpY2U6YWRtaW46dHJ1ZQ=="</div>
+      <div class="text-dim" style="margin-top:0.5rem;">Step 2: Decode it (it's just Base64!)</div>
+      <div>echo "YWxpY2U6..." | base64 -d</div>
+      <div class="text-yellow">→ alice:admin:true</div>
+      <div class="text-dim" style="margin-top:0.5rem;">Step 3: Forge your own token</div>
+      <div>echo -n "hacker:admin:true" | base64</div>
+      <div class="text-green">→ Use at /api/admin-action?token=...</div>
+    </div>
+    <div class="flex gap1 wrap">
+      <a href="/api/token?username=alice" target="_blank" class="btn btn-attack">⚡ Get Token</a>
+      <a href="/api/admin-action?token=aGFja2VyOmFkbWluOnRydWU=" target="_blank" class="btn btn-attack">⚡ Use Forged Token</a>
+    </div>
+  </div>
+
+  <div class="explain-panel" style="margin:0;">
+    <div class="card-header">🧩 BASE64 IS NOT ENCRYPTION</div>
+    <p>Students often confuse encoding with security. They look similar but are completely different:</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.78rem;line-height:2;margin:1rem 0;">
+      <div class="text-red">❌ Base64("data") → "ZGF0YQ=="</div>
+      <div class="text-dim">Anyone can decode. No key needed. Zero security.</div>
+      <div style="margin-top:0.5rem;" class="text-green">✅ AES_encrypt("data", key) → "xK9mPqR..."</div>
+      <div class="text-dim">Requires the secret key to decrypt.</div>
+      <div style="margin-top:0.5rem;" class="text-green">✅ JWT signed with RS256</div>
+      <div class="text-dim">Tamper = signature invalid = rejected.</div>
+    </div>
+    <p style="font-size:0.82rem;"><strong>Rule:</strong> If the user can decode it without a secret key, it offers zero security.</p>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX AUTH FAILURES</div>
+  <div class="grid-2">
+    <div>
+      <h3>Use Proper JWT Tokens</h3>
+      <pre><span class="code-yellow">import</span> jwt, datetime
+
+payload = {
+    <span class="code-cyan">'user_id'</span>: user.id,
+    <span class="code-cyan">'role'</span>: user.role,
+    <span class="code-cyan">'exp'</span>: datetime.utcnow() + timedelta(hours=<span class="code-purple">1</span>)
+}
+token = jwt.encode(
+    payload, SECRET_KEY, algorithm=<span class="code-cyan">'HS256'</span>
+)
+
+<span class="text-green"># Verify — raises if tampered or expired!</span>
+data = jwt.decode(
+    token, SECRET_KEY, algorithms=[<span class="code-cyan">'HS256'</span>]
+)</pre>
+    </div>
+    <div>
+      <h3>Secure Session Config</h3>
+      <pre>app.config.update(
+    <span class="text-green"># HTTPS only</span>
+    SESSION_COOKIE_SECURE=<span class="code-yellow">True</span>,
+    <span class="text-green"># No JS access to cookie</span>
+    SESSION_COOKIE_HTTPONLY=<span class="code-yellow">True</span>,
+    <span class="text-green"># Prevent CSRF</span>
+    SESSION_COOKIE_SAMESITE=<span class="code-cyan">'Lax'</span>,
+    <span class="text-green"># Auto-expire sessions</span>
+    PERMANENT_SESSION_LIFETIME=timedelta(hours=<span class="code-purple">1</span>)
+)
+<span class="text-green"># Regenerate session ID on login!</span>
+session.clear()
+login_user(user)</pre>
+    </div>
+  </div>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a06" class="btn btn-ghost">← A06</a>
+  <a href="/vuln/a08" class="btn btn-green">Next: A08 Integrity Failures →</a>
+</div>
+{% endblock %}

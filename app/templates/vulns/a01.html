@@ -1,0 +1,132 @@
+{% extends "base.html" %}
+{% block title %}A01 - Broken Access Control{% endblock %}
+{% block a01_active %}active{% endblock %}
+{% block content %}
+
+<div class="vuln-tag">🔓 A01:2021 — BROKEN ACCESS CONTROL &nbsp;|&nbsp; <span style="color:var(--red);">CRITICAL</span></div>
+<h1>Broken Access Control</h1>
+<p class="text-dim" style="margin-bottom:2rem;">The #1 most common web vulnerability. Users can act outside of their intended permissions.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>Access control enforces that users can only do what they're allowed to do. When this is broken, attackers can:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Access other users' private data <span class="tag badge-high">IDOR</span></li>
+    <li>Access admin features without being an admin <span class="tag badge-critical">Privilege Escalation</span></li>
+    <li>Modify or delete records they don't own</li>
+    <li>Access APIs without authentication</li>
+  </ul>
+  <p style="margin-top:0.75rem;">In <strong>HackShop</strong>, two vulnerabilities exist right now:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li><strong>The Admin Panel</strong> checks if you're logged in — but NOT if you're actually admin</li>
+    <li><strong>User Profiles</strong> expose any user's data if you just change the ID in the URL</li>
+  </ul>
+</div>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #1 — Admin Panel Without Admin Role</div>
+    <p>Log in as a regular user (alice), then visit the admin panel. The server only checks <em>if you're logged in</em>, not <em>what your role is</em>.</p>
+    <div style="margin:1rem 0;">
+      <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-dim);margin-bottom:0.4rem;">STEPS:</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;">
+        <div><span class="text-green">1.</span> Login: <code>alice</code> / <code>alice123</code></div>
+        <div><span class="text-green">2.</span> Visit: <code>/admin</code></div>
+        <div><span class="text-red">3.</span> You see all users' data — as a regular user!</div>
+      </div>
+    </div>
+    <a href="/admin" target="_blank" class="btn btn-attack">⚡ Try: Visit /admin panel</a>
+    <div style="margin-top:1rem;background:var(--bg3);border-radius:4px;border:1px solid var(--border);padding:1rem;">
+      <div style="font-size:0.7rem;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:0.5rem;">VULNERABLE CODE:</div>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/admin'</span>)
+<span class="code-yellow">def</span> admin_panel():
+    <span class="text-red"># Only checks IF logged in, not ROLE</span>
+    <span class="code-yellow">if not</span> session.get(<span class="code-cyan">'user'</span>):
+        <span class="code-yellow">return</span> redirect(url_for(<span class="code-cyan">'login'</span>))
+    <span class="text-red"># Missing: if role != 'admin': abort(403)</span>
+    users = db.execute(<span class="code-cyan">"SELECT * FROM users"</span>).fetchall()
+    <span class="code-yellow">return</span> render_template(<span class="code-cyan">'admin.html'</span>, users=users)</pre>
+    </div>
+  </div>
+
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #2 — IDOR (Insecure Direct Object Reference)</div>
+    <p>Change the user ID in the URL to access any user's private profile, including their credit card and SSN.</p>
+    <div style="margin:1rem 0;">
+      <div style="font-family:var(--font-mono);font-size:0.72rem;color:var(--text-dim);margin-bottom:0.4rem;">STEPS:</div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;">
+        <div><span class="text-green">1.</span> Login as <code>alice</code> (user ID = 2)</div>
+        <div><span class="text-green">2.</span> Visit <code>/user/1</code> → You see ADMIN's profile!</div>
+        <div><span class="text-green">3.</span> Try <code>/user/3</code> → You see bob's credit card!</div>
+        <div><span class="text-red">→</span> No check if the ID belongs to you</div>
+      </div>
+    </div>
+    <div class="flex gap1 wrap mt1">
+      <a href="/user/1" target="_blank" class="btn btn-attack">View User #1 (Admin)</a>
+      <a href="/user/2" target="_blank" class="btn btn-attack">View User #2 (Alice)</a>
+      <a href="/user/3" target="_blank" class="btn btn-attack">View User #3 (Bob)</a>
+    </div>
+    <div style="margin-top:1rem;background:var(--bg3);border-radius:4px;border:1px solid var(--border);padding:1rem;">
+      <div style="font-size:0.7rem;color:var(--text-dim);font-family:var(--font-mono);margin-bottom:0.5rem;">VULNERABLE CODE:</div>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/user/&lt;int:user_id&gt;'</span>)
+<span class="code-yellow">def</span> user_profile(user_id):
+    <span class="text-red"># No check if user_id == current user!</span>
+    user = db.execute(
+        <span class="code-cyan">"SELECT * FROM users WHERE id=?"</span>,
+        (user_id,)
+    ).fetchone()
+    <span class="code-yellow">return</span> render_template(<span class="code-cyan">'profile.html'</span>, profile=user)</pre>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX IT</div>
+  <div class="grid-2">
+    <div>
+      <h3>Fix #1 — Role-Based Access Control</h3>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/admin'</span>)
+<span class="code-yellow">def</span> admin_panel():
+    <span class="code-yellow">if not</span> session.get(<span class="code-cyan">'user'</span>):
+        <span class="code-yellow">return</span> redirect(url_for(<span class="code-cyan">'login'</span>))
+    <span class="text-green"># Check the ROLE, not just login</span>
+    <span class="code-yellow">if</span> session[<span class="code-cyan">'user'</span>][<span class="code-cyan">'role'</span>] != <span class="code-cyan">'admin'</span>:
+        abort(<span class="code-purple">403</span>)
+    ...</pre>
+    </div>
+    <div>
+      <h3>Fix #2 — Ownership Check for IDOR</h3>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/user/&lt;int:user_id&gt;'</span>)
+<span class="code-yellow">def</span> user_profile(user_id):
+    current = session.get(<span class="code-cyan">'user_id'</span>)
+    <span class="text-green"># Only allow own profile (or admin)</span>
+    <span class="code-yellow">if</span> user_id != current <span class="code-yellow">and</span> \
+       session[<span class="code-cyan">'user'</span>][<span class="code-cyan">'role'</span>] != <span class="code-cyan">'admin'</span>:
+        abort(<span class="code-purple">403</span>)
+    ...</pre>
+    </div>
+  </div>
+  <div style="margin-top:1rem;padding:1rem;background:rgba(0,255,136,0.05);border-radius:4px;border:1px solid rgba(0,255,136,0.15);font-size:0.82rem;line-height:2;">
+    ✅ Deny by default — if not explicitly allowed, block it<br>
+    ✅ Check ownership on every resource access<br>
+    ✅ Use server-side role checks, never just hide UI elements<br>
+    ✅ Log all access control failures<br>
+    ✅ Rate limit APIs to prevent brute-force enumeration
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">📚 REAL-WORLD EXAMPLES</div>
+  <table>
+    <tr><th>Company</th><th>Incident</th><th>Impact</th></tr>
+    <tr><td>Parler (2021)</td><td>IDOR allowed scraping all 70M user posts in order</td><td>Massive data exposure</td></tr>
+    <tr><td>Facebook (2019)</td><td>Broken access let apps read private group data</td><td>800M records scraped</td></tr>
+    <tr><td>Venmo (2018)</td><td>All transactions were public by default via API</td><td>207M transactions exposed</td></tr>
+  </table>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/" class="btn btn-ghost">← Back</a>
+  <a href="/vuln/a02" class="btn btn-green">Next: A02 Cryptographic Failures →</a>
+</div>
+{% endblock %}

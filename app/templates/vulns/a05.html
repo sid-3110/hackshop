@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}A05 - Security Misconfiguration{% endblock %}
+{% block a05_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">⚙️ A05:2021 — SECURITY MISCONFIGURATION &nbsp;|&nbsp; <span style="color:var(--orange);">HIGH</span></div>
+<h1>Security Misconfiguration</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Insecure defaults, incomplete setup, verbose error messages, and unnecessary features enabled.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>This is the most common vulnerability. It doesn't require clever attacks — the application hands attackers exactly what they need through poor configuration:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Debug mode left on in production (exposes stack traces)</li>
+    <li>Default credentials not changed</li>
+    <li>Unnecessary services or ports open</li>
+    <li>Detailed error messages revealing internal structure</li>
+    <li>Config endpoints exposed to the internet</li>
+  </ul>
+  <p><strong>HackShop exposes its entire configuration</strong> — including the Flask secret key used to sign session cookies — at <code>/config</code>.</p>
+</div>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #1 — Config Dump Endpoint</div>
+    <p>A publicly accessible <code>/config</code> endpoint dumps all server configuration, including the Flask secret key.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:2;">
+      <div class="text-dim">Just visit this URL:</div>
+      <div class="text-green">/config</div>
+      <div class="text-red">SECRET_KEY: "supersecretkey123"</div>
+      <div class="text-red">DATABASE: "owasp.db"</div>
+      <div class="text-red">All OS environment variables!</div>
+    </div>
+    <a href="/config" target="_blank" class="btn btn-attack">⚡ Dump /config Endpoint</a>
+    <div class="alert alert-error" style="margin-top:1rem;">
+      <span>⚠️</span>
+      <span>With the SECRET_KEY, an attacker can <strong>forge session cookies</strong> to impersonate any user including admin — without knowing any password.</span>
+    </div>
+  </div>
+
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #2 — Debug Mode Stack Traces</div>
+    <p>Flask debug mode is enabled, meaning any unhandled error shows a full stack trace with local variables — revealing code paths and data.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:2;">
+      <div class="text-dim">Trigger any error in debug mode:</div>
+      <div class="text-green">/user/999999</div>
+      <div class="text-dim">Full traceback in browser</div>
+      <div class="text-dim">File paths, variable values, source code</div>
+      <div class="text-dim">Even an interactive console!</div>
+    </div>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:0.75rem;font-family:var(--font-mono);font-size:0.78rem;">
+      <pre>VULNERABLE in app.py:
+app.run(debug=True)  # NEVER in production</pre>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX MISCONFIGURATION</div>
+  <pre># Use environment variables for secrets
+import os
+app.secret_key = os.environ.get('SECRET_KEY')
+# Never hardcode secrets in source code!
+
+# Disable debug in production
+app.run(debug=os.environ.get('DEBUG', 'False') == 'True')
+
+# Remove or protect config endpoints
+# Use .env files + python-dotenv (never commit .env!)
+# Add security headers (X-Frame-Options, CSP, HSTS)
+# Run OWASP ZAP or Nikto scanner regularly</pre>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a04" class="btn btn-ghost">← A04</a>
+  <a href="/vuln/a06" class="btn btn-green">Next: A06 Vulnerable Components →</a>
+</div>
+{% endblock %}

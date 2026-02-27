@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% block title %}A02 - Cryptographic Failures{% endblock %}
+{% block a02_active %}active{% endblock %}
+{% block content %}
+
+<div class="vuln-tag">🔐 A02:2021 — CRYPTOGRAPHIC FAILURES &nbsp;|&nbsp; <span style="color:var(--orange);">HIGH</span></div>
+<h1>Cryptographic Failures</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Sensitive data exposed due to weak encryption, no encryption, or encryption in the wrong place.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>This category covers failures related to cryptography — or its absence. Common failures include:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Storing passwords with weak hashes (MD5, SHA1) instead of bcrypt/argon2</li>
+    <li>Transmitting sensitive data over HTTP instead of HTTPS</li>
+    <li>Exposing sensitive data (credit cards, SSNs) in API responses unnecessarily</li>
+    <li>Using hardcoded encryption keys</li>
+  </ul>
+  <p style="margin-top:0.75rem;">In <strong>HackShop</strong>, passwords are stored as <strong>unsalted MD5</strong> — one of the worst possible choices. Modern hardware can try <em>billions</em> of MD5 hashes per second.</p>
+</div>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #1 — Dump & Crack Passwords</div>
+    <p>The <code>/api/users</code> endpoint returns all user data including password hashes. We can then crack the MD5 hashes instantly.</p>
+    <div style="margin:1rem 0;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;">
+      <div><span class="text-green">1.</span> Visit <code>/api/users</code> to see all users + hashes</div>
+      <div><span class="text-green">2.</span> Copy hash: <code class="text-red">0192023a7bbd73250516f069df18b500</code></div>
+      <div><span class="text-green">3.</span> Go to crackstation.net and paste it</div>
+      <div><span class="text-green">4.</span> Hash cracks to: <code class="text-green">alice123</code></div>
+    </div>
+    <a href="/api/users" target="_blank" class="btn btn-attack">⚡ Dump User Database</a>
+    <div style="margin-top:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.78rem;line-height:1.8;">
+      <div class="text-red">MD5("alice123") = 0192023a7bbd73250516f069df18b500</div>
+      <div class="text-dim">→ Same input ALWAYS = same output (no salt)</div>
+      <div class="text-dim">→ Rainbow tables pre-compute billions of these</div>
+      <div class="text-dim">→ GPU can try 10 BILLION MD5/second</div>
+      <div class="text-green">→ Common passwords cracked in milliseconds</div>
+    </div>
+  </div>
+
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #2 — Sensitive Data Exposed in API</div>
+    <p>The API returns raw credit card numbers and SSNs — data that should never leave the server unmasked.</p>
+    <div style="margin:1rem 0;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;">
+      <div><span class="text-green">1.</span> Hit <code>/api/users</code></div>
+      <div><span class="text-red">2.</span> See <code>credit_card: "4111-1111-1111-1111"</code></div>
+      <div><span class="text-red">3.</span> See <code>ssn: "123-45-6789"</code></div>
+      <div class="text-dim">Real apps should NEVER return raw sensitive data</div>
+    </div>
+    <a href="/api/users" target="_blank" class="btn btn-attack">⚡ See Exposed PII Data</a>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX IT</div>
+  <div class="grid-2">
+    <div>
+      <h3>Use bcrypt for passwords</h3>
+      <pre><span class="code-yellow">import</span> bcrypt
+
+<span class="text-green"># Hashing (on registration)</span>
+hashed = bcrypt.hashpw(
+    password.encode(),
+    bcrypt.gensalt(rounds=<span class="code-purple">12</span>)
+)
+
+<span class="text-green"># Verifying (on login)</span>
+bcrypt.checkpw(
+    password.encode(),
+    hashed
+)</pre>
+    </div>
+    <div>
+      <h3>Never return raw sensitive data</h3>
+      <pre><span class="code-yellow">def</span> serialize_user(user):
+    <span class="code-yellow">return</span> {
+        <span class="code-cyan">'id'</span>: user[<span class="code-cyan">'id'</span>],
+        <span class="code-cyan">'username'</span>: user[<span class="code-cyan">'username'</span>],
+        <span class="code-cyan">'email'</span>: user[<span class="code-cyan">'email'</span>],
+        <span class="text-green"># Mask credit card</span>
+        <span class="code-cyan">'card'</span>: <span class="code-cyan">'****-****-****-'</span> + \
+                 user[<span class="code-cyan">'credit_card'</span>][-<span class="code-purple">4</span>:],
+        <span class="text-green"># Never return SSN at all</span>
+    }</pre>
+    </div>
+  </div>
+  <div style="margin-top:1rem;padding:1rem;background:rgba(0,255,136,0.05);border-radius:4px;border:1px solid rgba(0,255,136,0.15);font-size:0.82rem;line-height:2;">
+    ✅ Use <strong>bcrypt</strong>, <strong>argon2</strong>, or <strong>scrypt</strong> — never MD5/SHA1 for passwords<br>
+    ✅ Salt every password hash (bcrypt does this automatically)<br>
+    ✅ Encrypt sensitive fields at rest (AES-256)<br>
+    ✅ Use HTTPS everywhere — never HTTP for sensitive data<br>
+    ✅ Return only the minimum data needed
+  </div>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a01" class="btn btn-ghost">← A01</a>
+  <a href="/vuln/a03" class="btn btn-green">Next: A03 Injection →</a>
+</div>
+{% endblock %}

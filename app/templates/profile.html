@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}User Profile{% endblock %}
+{% block content %}
+{% if profile %}
+<div class="alert alert-error">
+  <span>💀</span>
+  <span><strong>A01 - IDOR!</strong> You just accessed user #{{ profile.id }}'s private profile. No ownership check was performed. Change the URL ID to see any user!</span>
+</div>
+
+<h1>{{ profile.username }}'s Profile</h1>
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header">PROFILE DATA</div>
+    <table>
+      <tr><th>Field</th><th>Value</th></tr>
+      <tr><td>ID</td><td>{{ profile.id }}</td></tr>
+      <tr><td>Username</td><td>{{ profile.username }}</td></tr>
+      <tr><td>Role</td><td><span class="text-yellow">{{ profile.role }}</span></td></tr>
+      <tr><td>Email</td><td>{{ profile.email }}</td></tr>
+      <tr><td>Password Hash</td><td><code class="text-red">{{ profile.password }}</code></td></tr>
+      <tr><td>Credit Card</td><td class="text-red">💳 {{ profile.credit_card }}</td></tr>
+      <tr><td>SSN</td><td class="text-red">🆔 {{ profile.ssn }}</td></tr>
+    </table>
+  </div>
+  <div class="explain-panel" style="margin:0;">
+    <div class="card-header">🧠 WHAT JUST HAPPENED?</div>
+    <p>This is <strong>IDOR</strong> — Insecure Direct Object Reference. The URL <code>/user/{{ profile.id }}</code> gives direct access to this record. Since there's no ownership check, you can access ANY user by changing the number.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.8rem;margin:1rem 0;line-height:2;">
+      <a href="/user/1" style="color:var(--green);">/user/1</a> — admin<br>
+      <a href="/user/2" style="color:var(--green);">/user/2</a> — alice<br>
+      <a href="/user/3" style="color:var(--green);">/user/3</a> — bob
+    </div>
+    <a href="/vuln/a01" class="btn btn-green">Learn About A01 →</a>
+  </div>
+</div>
+{% else %}
+<div class="alert alert-error">User not found.</div>
+{% endif %}
+{% endblock %}

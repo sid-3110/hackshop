@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1>Welcome back, <span class="text-green">{{ user.username if user else 'Guest' }}</span></h1>
+<p class="text-dim">This is your personal dashboard. Try exploring all the vulnerabilities from the sidebar.</p>
+
+<div class="grid-3" style="margin-top:1.5rem;">
+  <div class="card" style="border-top:2px solid var(--red);">
+    <div style="font-size:1.5rem;margin-bottom:0.5rem;">🔓</div>
+    <div style="font-weight:600;margin-bottom:0.3rem;">Access Control</div>
+    <p style="font-size:0.8rem;">Visit /admin as a regular user. Change user IDs in the URL.</p>
+    <a href="/vuln/a01" class="btn btn-attack" style="margin-top:0.5rem;font-size:0.78rem;">Explore →</a>
+  </div>
+  <div class="card" style="border-top:2px solid var(--red);">
+    <div style="font-size:1.5rem;margin-bottom:0.5rem;">💉</div>
+    <div style="font-weight:600;margin-bottom:0.3rem;">SQL Injection</div>
+    <p style="font-size:0.8rem;">Use <code>admin'--</code> in the login form or inject into search.</p>
+    <a href="/vuln/a03" class="btn btn-attack" style="margin-top:0.5rem;font-size:0.78rem;">Explore →</a>
+  </div>
+  <div class="card" style="border-top:2px solid var(--purple);">
+    <div style="font-size:1.5rem;margin-bottom:0.5rem;">🌍</div>
+    <div style="font-weight:600;margin-bottom:0.3rem;">SSRF</div>
+    <p style="font-size:0.8rem;">Make the server fetch internal URLs using the URL fetcher tool.</p>
+    <a href="/vuln/a10" class="btn btn-attack" style="margin-top:0.5rem;font-size:0.78rem;">Explore →</a>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1.5rem;">
+  <div class="card-header">YOUR PROFILE</div>
+  {% if user %}
+  <table>
+    <tr><th>FIELD</th><th>VALUE</th><th>SECURITY NOTE</th></tr>
+    <tr><td>Username</td><td>{{ user.username }}</td><td class="text-green">✓ Safe to display</td></tr>
+    <tr><td>Role</td><td><span class="text-yellow">{{ user.role }}</span></td><td class="text-dim">Try accessing /admin anyway!</td></tr>
+    <tr><td>Password</td><td class="text-dim">{{ user.password[:16] }}... (MD5)</td><td class="text-red">⚠️ MD5 is crackable in seconds</td></tr>
+    <tr><td>Email</td><td>{{ user.email }}</td><td class="text-dim">Exposed in /api/users</td></tr>
+  </table>
+  {% else %}
+  <p><a href="/login">Login</a> to see your profile.</p>
+  {% endif %}
+</div>
+
+<div class="card" style="margin-top:1rem;">
+  <div class="card-header">QUICK ATTACK LINKS</div>
+  <div class="flex gap1 wrap">
+    <a href="/admin" class="btn btn-attack" style="font-size:0.78rem;">🔓 Admin Panel (BAC)</a>
+    <a href="/user/1" class="btn btn-attack" style="font-size:0.78rem;">👤 User #1 Profile (IDOR)</a>
+    <a href="/api/users" class="btn btn-attack" style="font-size:0.78rem;">💾 Dump Users API</a>
+    <a href="/config" class="btn btn-attack" style="font-size:0.78rem;">⚙️ Config Dump</a>
+    <a href="/ping" class="btn btn-attack" style="font-size:0.78rem;">📡 Ping (RCE)</a>
+    <a href="/fetch" class="btn btn-attack" style="font-size:0.78rem;">🌍 SSRF Fetcher</a>
+    <a href="/search?q=%25%27%20UNION%20SELECT%20id%2Cusername%2Cpassword%2Cdescription%20FROM%20users--" class="btn btn-attack" style="font-size:0.78rem;">💉 SQLi Search</a>
+  </div>
+</div>
+{% endblock %}

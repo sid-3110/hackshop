@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Ping Tool - Command Injection{% endblock %}
+{% block content %}
+<div class="vuln-tag">💉 A03 — COMMAND INJECTION DEMO</div>
+<h1>Network Ping Tool</h1>
+<p class="text-dim" style="margin-bottom:1.5rem;">A server-side ping tool that's vulnerable to OS command injection.</p>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 TRY COMMAND INJECTION</div>
+    <form method="POST">
+      <label>HOSTNAME OR IP (inject OS commands!)</label>
+      <input type="text" name="host" value="{{ request.form.get('host', '') }}" placeholder="Try: google.com; whoami">
+      <button type="submit" class="btn btn-attack">🚀 Run Ping</button>
+    </form>
+    <div style="margin-top:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.8rem;line-height:1.8;">
+      <div class="text-dim">Injection payloads to try:</div>
+      <div class="text-green">google.com; whoami</div>
+      <div class="text-green">google.com; id</div>
+      <div class="text-green">google.com; ls -la</div>
+      <div class="text-green">google.com; cat /etc/os-release</div>
+      <div class="text-green">google.com && uname -a && hostname</div>
+      <div class="text-green">; ps aux | head -20</div>
+    </div>
+  </div>
+
+  <div>
+    {% if cmd %}
+    <div style="margin-bottom:1rem;">
+      <div class="card-header" style="color:var(--red);font-family:var(--font-mono);font-size:0.7rem;letter-spacing:2px;margin-bottom:0.5rem;">COMMAND EXECUTED ON SERVER:</div>
+      <pre class="text-red">{{ cmd }}</pre>
+    </div>
+    {% endif %}
+    {% if output %}
+    <div>
+      <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--green);letter-spacing:2px;margin-bottom:0.5rem;">OUTPUT:</div>
+      <pre>{{ output }}</pre>
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="explain-panel" style="margin-top:1.5rem;">
+  <div class="card-header">🧠 WHY THIS WORKS</div>
+  <pre>host = <span class="text-red">"google.com; whoami"</span>
+cmd = f<span class="code-cyan">"ping -c 2 {host}"</span>
+<span class="text-dim"># The shell sees: ping -c 2 google.com; whoami
+# ; means "run next command regardless"
+# && means "run next if first succeeds"
+# | means "pipe output to next command"</span>
+subprocess.check_output(cmd, <span class="text-red">shell=True</span>)
+<span class="text-red"># shell=True with user input = always dangerous!</span></pre>
+</div>
+{% endblock %}

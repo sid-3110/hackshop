@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}HackShop - OWASP Learning Lab{% endblock %}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0d12;
+    --bg2: #0f1318;
+    --bg3: #141920;
+    --border: #1e2730;
+    --green: #00ff88;
+    --green-dim: #00cc6a;
+    --red: #ff3860;
+    --yellow: #ffdd57;
+    --blue: #3273dc;
+    --cyan: #00d1ff;
+    --purple: #b86bff;
+    --orange: #ff6b35;
+    --text: #c8d6e5;
+    --text-dim: #6b7f96;
+    --text-bright: #e8f0f8;
+    --font-mono: 'Share Tech Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+    --font-body: 'Inter', sans-serif;
+    --glow-green: 0 0 20px rgba(0,255,136,0.3);
+    --glow-red: 0 0 20px rgba(255,56,96,0.3);
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.03) 2px, rgba(0,0,0,0.03) 4px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+  nav {
+    background: var(--bg2);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    gap: 2rem;
+    height: 60px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .nav-logo {
+    font-family: var(--font-display);
+    font-size: 1.1rem;
+    font-weight: 900;
+    color: var(--green);
+    text-decoration: none;
+    letter-spacing: 2px;
+    text-shadow: var(--glow-green);
+  }
+  .nav-logo span { color: var(--red); }
+  .nav-links { display: flex; gap: 0.5rem; align-items: center; margin-left: auto; }
+  .nav-links a {
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.8rem;
+    font-family: var(--font-mono);
+    padding: 0.3rem 0.7rem;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    transition: all 0.2s;
+    letter-spacing: 1px;
+  }
+  .nav-links a:hover { color: var(--green); border-color: var(--green); text-shadow: var(--glow-green); }
+  .nav-links a.admin { color: var(--red); }
+  .nav-links a.admin:hover { border-color: var(--red); }
+  .layout { display: flex; min-height: calc(100vh - 60px); }
+  .sidebar {
+    width: 260px;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    padding: 1.5rem 0;
+    flex-shrink: 0;
+    position: sticky;
+    top: 60px;
+    height: calc(100vh - 60px);
+    overflow-y: auto;
+  }
+  .sidebar-section {
+    padding: 0.5rem 1.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.65rem;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-top: 1rem;
+  }
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    padding: 0.6rem 1.5rem;
+    color: var(--text-dim);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-family: var(--font-mono);
+    transition: all 0.2s;
+    border-left: 2px solid transparent;
+    position: relative;
+  }
+  .sidebar-link:hover { color: var(--text-bright); background: rgba(0,255,136,0.05); border-left-color: var(--green); }
+  .sidebar-link.active { color: var(--green); background: rgba(0,255,136,0.08); border-left-color: var(--green); }
+  .sidebar-link .badge {
+    margin-left: auto;
+    font-size: 0.6rem;
+    padding: 0.15rem 0.4rem;
+    border-radius: 2px;
+    font-family: var(--font-mono);
+    letter-spacing: 1px;
+  }
+  .badge-critical { background: rgba(255,56,96,0.2); color: var(--red); border: 1px solid rgba(255,56,96,0.3); }
+  .badge-high { background: rgba(255,107,53,0.2); color: var(--orange); border: 1px solid rgba(255,107,53,0.3); }
+  .badge-medium { background: rgba(255,221,87,0.2); color: var(--yellow); border: 1px solid rgba(255,221,87,0.3); }
+  .badge-low { background: rgba(50,115,220,0.2); color: var(--blue); border: 1px solid rgba(50,115,220,0.3); }
+  .sidebar-icon { font-size: 0.9rem; width: 16px; text-align: center; }
+  .main { flex: 1; padding: 2rem; overflow-x: hidden; }
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .card-header {
+    font-family: var(--font-display);
+    font-size: 0.7rem;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .attack-panel {
+    background: rgba(255,56,96,0.05);
+    border: 1px solid rgba(255,56,96,0.2);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .attack-panel .card-header { color: var(--red); border-bottom-color: rgba(255,56,96,0.2); }
+  .explain-panel {
+    background: rgba(0,209,255,0.04);
+    border: 1px solid rgba(0,209,255,0.2);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .explain-panel .card-header { color: var(--cyan); border-bottom-color: rgba(0,209,255,0.2); }
+  .fix-panel {
+    background: rgba(0,255,136,0.04);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .fix-panel .card-header { color: var(--green); border-bottom-color: rgba(0,255,136,0.2); }
+  .result-panel {
+    background: rgba(184,107,255,0.05);
+    border: 1px solid rgba(184,107,255,0.25);
+    border-radius: 6px;
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .result-panel .card-header { color: var(--purple); border-bottom-color: rgba(184,107,255,0.2); }
+  .vuln-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: rgba(255,56,96,0.12);
+    border: 1px solid rgba(255,56,96,0.3);
+    color: var(--red);
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 3px;
+    letter-spacing: 1px;
+    margin-bottom: 1rem;
+  }
+  input, textarea, select {
+    width: 100%;
+    background: var(--bg3);
+    border: 1px solid var(--border);
+    color: var(--text-bright);
+    padding: 0.7rem 1rem;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.9rem;
+    outline: none;
+    transition: border-color 0.2s;
+    margin-bottom: 0.75rem;
+  }
+  input:focus, textarea:focus { border-color: var(--green); box-shadow: 0 0 0 2px rgba(0,255,136,0.1); }
+  label { font-size: 0.78rem; color: var(--text-dim); font-family: var(--font-mono); display: block; margin-bottom: 0.3rem; letter-spacing: 1px; }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.65rem 1.4rem;
+    border: none;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.85rem;
+    cursor: pointer;
+    text-decoration: none;
+    letter-spacing: 1px;
+    transition: all 0.2s;
+  }
+  .btn-attack { background: rgba(255,56,96,0.15); color: var(--red); border: 1px solid rgba(255,56,96,0.4); }
+  .btn-attack:hover { background: rgba(255,56,96,0.25); box-shadow: var(--glow-red); }
+  .btn-green { background: rgba(0,255,136,0.12); color: var(--green); border: 1px solid rgba(0,255,136,0.3); }
+  .btn-green:hover { background: rgba(0,255,136,0.2); box-shadow: var(--glow-green); }
+  .btn-ghost { background: transparent; color: var(--text-dim); border: 1px solid var(--border); }
+  .btn-ghost:hover { color: var(--text-bright); border-color: var(--text-dim); }
+  pre, code {
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    color: var(--green);
+    background: var(--bg3);
+    border-radius: 4px;
+  }
+  pre {
+    padding: 1rem;
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-all;
+  }
+  code { padding: 0.1rem 0.4rem; }
+  .code-red { color: var(--red); }
+  .code-yellow { color: var(--yellow); }
+  .code-cyan { color: var(--cyan); }
+  .code-purple { color: var(--purple); }
+  h1 { font-family: var(--font-display); font-size: 1.4rem; letter-spacing: 2px; color: var(--text-bright); margin-bottom: 0.3rem; }
+  h2 { font-family: var(--font-display); font-size: 1rem; letter-spacing: 1px; color: var(--text-bright); margin-bottom: 0.75rem; }
+  h3 { font-size: 0.9rem; color: var(--text-bright); margin-bottom: 0.5rem; font-weight: 600; }
+  p { line-height: 1.7; color: var(--text); font-size: 0.88rem; margin-bottom: 0.75rem; }
+  hr { border: none; border-top: 1px solid var(--border); margin: 1.5rem 0; }
+  a { color: var(--green); }
+  .text-red { color: var(--red); }
+  .text-green { color: var(--green); }
+  .text-yellow { color: var(--yellow); }
+  .text-cyan { color: var(--cyan); }
+  .text-purple { color: var(--purple); }
+  .text-dim { color: var(--text-dim); }
+  .text-mono { font-family: var(--font-mono); }
+  .mb0 { margin-bottom: 0; }
+  .mb1 { margin-bottom: 0.5rem; }
+  .mt1 { margin-top: 0.5rem; }
+  .mt2 { margin-top: 1rem; }
+  .flex { display: flex; }
+  .gap1 { gap: 0.5rem; }
+  .gap2 { gap: 1rem; }
+  .items-center { align-items: center; }
+  .wrap { flex-wrap: wrap; }
+  table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+  th { text-align: left; padding: 0.6rem 1rem; font-family: var(--font-mono); font-size: 0.7rem; letter-spacing: 1px; color: var(--text-dim); border-bottom: 1px solid var(--border); background: var(--bg3); }
+  td { padding: 0.65rem 1rem; border-bottom: 1px solid rgba(30,39,48,0.5); color: var(--text); font-family: var(--font-mono); font-size: 0.8rem; }
+  tr:hover td { background: rgba(0,255,136,0.02); }
+  .alert {
+    padding: 0.75rem 1rem;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    margin-bottom: 1rem;
+    display: flex;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  .alert-success { background: rgba(0,255,136,0.08); border: 1px solid rgba(0,255,136,0.25); color: var(--green); }
+  .alert-error { background: rgba(255,56,96,0.08); border: 1px solid rgba(255,56,96,0.25); color: var(--red); }
+  .alert-info { background: rgba(0,209,255,0.08); border: 1px solid rgba(0,209,255,0.25); color: var(--cyan); }
+  .alert-warn { background: rgba(255,221,87,0.08); border: 1px solid rgba(255,221,87,0.25); color: var(--yellow); }
+  .steps { display: flex; gap: 0; margin-bottom: 1.5rem; flex-wrap: wrap; }
+  .step {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.4rem 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 1px;
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    background: var(--bg3);
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .step:not(:last-child) { border-right: none; }
+  .step.active { color: var(--text-bright); background: var(--bg2); border-color: var(--text-dim); }
+  .step-num {
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--border);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.65rem;
+    font-weight: bold;
+  }
+  .step.active .step-num { background: var(--green); color: var(--bg); }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+  @media (max-width: 900px) { .grid-2, .grid-3 { grid-template-columns: 1fr; } .sidebar { display: none; } }
+  @keyframes pulse-green { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .pulse { animation: pulse-green 2s infinite; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--bg2); }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text-dim); }
+  .progress-bar { background: var(--border); border-radius: 2px; height: 4px; overflow: hidden; margin-top: 0.5rem; }
+  .progress-fill { height: 100%; background: var(--green); transition: width 0.3s; }
+  .tag { display: inline-block; padding: 0.15rem 0.5rem; border-radius: 2px; font-size: 0.68rem; font-family: var(--font-mono); letter-spacing: 1px; }
+</style>
+</head>
+<body>
+<nav>
+  <a href="/" class="nav-logo">HACK<span>SHOP</span></a>
+  <span style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim);">// OWASP Top 10 Learning Lab</span>
+  <div class="nav-links">
+    <a href="/search">🔍 Search</a>
+    <a href="/product/1">📦 Products</a>
+    {% if session.user %}
+      <a href="/dashboard">⚡ Dashboard</a>
+      <a href="/admin" class="admin">🛡 Admin</a>
+      <a href="/logout">Exit</a>
+      <span style="font-family:var(--font-mono);font-size:0.75rem;color:var(--green);padding:0.3rem 0.7rem;background:rgba(0,255,136,0.08);border:1px solid rgba(0,255,136,0.2);border-radius:3px;">
+        ▶ {{ session.user.username }}
+      </span>
+    {% else %}
+      <a href="/login" class="btn btn-ghost" style="padding:0.3rem 0.8rem;font-size:0.78rem;">Login</a>
+      <a href="/register" class="btn btn-green" style="padding:0.3rem 0.8rem;font-size:0.78rem;">Register</a>
+    {% endif %}
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="sidebar-section">App Navigation</div>
+    <a href="/dashboard" class="sidebar-link">🏠 Dashboard</a>
+    <a href="/search" class="sidebar-link">🔍 Search Products</a>
+    <a href="/upload" class="sidebar-link">📁 Upload File</a>
+    <a href="/ping" class="sidebar-link">📡 Network Tools</a>
+    <a href="/fetch" class="sidebar-link">🌐 URL Fetcher</a>
+
+    <div class="sidebar-section">OWASP Top 10</div>
+    <a href="/vuln/a01" class="sidebar-link {% block a01_active %}{% endblock %}">
+      <span class="sidebar-icon">🔓</span> A01 Broken Access
+      <span class="badge badge-critical">CRIT</span>
+    </a>
+    <a href="/vuln/a02" class="sidebar-link {% block a02_active %}{% endblock %}">
+      <span class="sidebar-icon">🔐</span> A02 Crypto Failures
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/a03" class="sidebar-link {% block a03_active %}{% endblock %}">
+      <span class="sidebar-icon">💉</span> A03 Injection
+      <span class="badge badge-critical">CRIT</span>
+    </a>
+    <a href="/vuln/a04" class="sidebar-link {% block a04_active %}{% endblock %}">
+      <span class="sidebar-icon">🏗</span> A04 Insecure Design
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/a05" class="sidebar-link {% block a05_active %}{% endblock %}">
+      <span class="sidebar-icon">⚙️</span> A05 Misconfig
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/a06" class="sidebar-link {% block a06_active %}{% endblock %}">
+      <span class="sidebar-icon">📦</span> A06 Vuln Components
+      <span class="badge badge-medium">MED</span>
+    </a>
+    <a href="/vuln/a07" class="sidebar-link {% block a07_active %}{% endblock %}">
+      <span class="sidebar-icon">🔑</span> A07 Auth Failures
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/a08" class="sidebar-link {% block a08_active %}{% endblock %}">
+      <span class="sidebar-icon">⚠️</span> A08 Integrity Failures
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/a09" class="sidebar-link {% block a09_active %}{% endblock %}">
+      <span class="sidebar-icon">📋</span> A09 Logging Failures
+      <span class="badge badge-medium">MED</span>
+    </a>
+    <a href="/vuln/a10" class="sidebar-link {% block a10_active %}{% endblock %}">
+      <span class="sidebar-icon">🌍</span> A10 SSRF
+      <span class="badge badge-high">HIGH</span>
+    </a>
+    <a href="/vuln/xss" class="sidebar-link {% block xss_active %}{% endblock %}">
+      <span class="sidebar-icon">📝</span> Bonus: XSS
+      <span class="badge badge-high">HIGH</span>
+    </a>
+  </aside>
+
+  <main class="main">
+    {% block content %}{% endblock %}
+  </main>
+</div>
+</body>
+</html>

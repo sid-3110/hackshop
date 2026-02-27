@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+{% block title %}A10 - SSRF{% endblock %}
+{% block a10_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">🌍 A10:2021 — SERVER-SIDE REQUEST FORGERY (SSRF) &nbsp;|&nbsp; <span style="color:var(--orange);">HIGH</span></div>
+<h1>Server-Side Request Forgery (SSRF)</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Force the server to make HTTP requests to unintended locations — including internal services and cloud metadata APIs.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>SSRF occurs when an application fetches a remote resource based on user-supplied input without validation. The attacker uses the <em>server</em> as a proxy to:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Access internal services not exposed to the internet (localhost, 192.168.x.x)</li>
+    <li>Read cloud metadata (AWS: <code>169.254.169.254</code>) to steal IAM credentials</li>
+    <li>Port-scan internal networks from inside the firewall</li>
+    <li>Access admin interfaces that only accept localhost connections</li>
+  </ul>
+  <p><strong>HackShop's URL fetcher</strong> takes any URL and fetches it from the server — zero restrictions.</p>
+</div>
+
+<div class="attack-panel">
+  <div class="card-header">💥 ATTACK — SSRF to Access Internal Resources</div>
+  <div class="grid-2">
+    <div>
+      <p>Use the URL fetcher to make the server request internal URLs that you can't access directly from the internet.</p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:1.8;">
+        <div class="text-dim">Try these payloads:</div>
+        <div class="text-green">http://localhost/config</div>
+        <div class="text-dim">→ Reads server config via server!</div>
+        <div style="margin-top:0.4rem;" class="text-green">http://127.0.0.1:5000/api/users</div>
+        <div class="text-dim">→ Dumps user database internally</div>
+        <div style="margin-top:0.4rem;" class="text-green">http://localhost/admin</div>
+        <div class="text-dim">→ Access admin panel via server loop</div>
+        <div style="margin-top:0.4rem;" class="text-yellow">http://169.254.169.254/latest/meta-data/</div>
+        <div class="text-dim">→ AWS IAM credentials in real deployments!</div>
+      </div>
+      <a href="/fetch" target="_blank" class="btn btn-attack">⚡ Go to URL Fetcher</a>
+    </div>
+    <div>
+      <h3>Vulnerable Code:</h3>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/fetch'</span>, methods=[<span class="code-cyan">'POST'</span>])
+<span class="code-yellow">def</span> ssrf_fetch():
+    url = request.form.get(<span class="code-cyan">'url'</span>, <span class="code-cyan">''</span>)
+    <span class="text-red"># No URL validation at all!
+    # No blocklist for internal IPs!
+    # No allowlist of permitted domains!</span>
+    resp = requests.get(url, timeout=<span class="code-purple">5</span>)
+    <span class="code-yellow">return</span> render_template(<span class="code-cyan">'ssrf.html'</span>,
+        content=resp.text)</pre>
+      <div class="alert alert-error" style="margin-top:1rem;font-size:0.8rem;">
+        <span>💀</span>
+        <span>In AWS/GCP/Azure, the metadata endpoint returns temporary cloud credentials. SSRF = full cloud account takeover.</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX SSRF</div>
+  <div class="grid-2">
+    <div>
+      <h3>Validate and Allowlist URLs</h3>
+      <pre><span class="code-yellow">from</span> urllib.parse <span class="code-yellow">import</span> urlparse
+<span class="code-yellow">import</span> ipaddress
+
+ALLOWED = {<span class="code-cyan">'api.example.com'</span>}
+BLOCKED = [
+    ipaddress.ip_network(<span class="code-cyan">'127.0.0.0/8'</span>),
+    ipaddress.ip_network(<span class="code-cyan">'10.0.0.0/8'</span>),
+    ipaddress.ip_network(<span class="code-cyan">'192.168.0.0/16'</span>),
+    ipaddress.ip_network(<span class="code-cyan">'169.254.0.0/16'</span>),
+]
+
+<span class="code-yellow">def</span> is_safe_url(url):
+    parsed = urlparse(url)
+    <span class="code-yellow">if</span> parsed.scheme <span class="code-yellow">not in</span> (<span class="code-cyan">'http'</span>,<span class="code-cyan">'https'</span>):
+        <span class="code-yellow">return False</span>
+    <span class="code-yellow">if</span> parsed.netloc <span class="code-yellow">not in</span> ALLOWED:
+        <span class="code-yellow">return False</span>
+    <span class="code-yellow">return True</span></pre>
+    </div>
+    <div>
+      <h3>Defense in Depth</h3>
+      <div style="font-size:0.82rem;line-height:2;color:var(--text);">
+        ✅ Use an allowlist of specific domains, not a denylist<br>
+        ✅ Resolve DNS and validate the resolved IP too<br>
+        ✅ Never follow redirects to internal IPs<br>
+        ✅ Disable file://, gopher://, dict:// schemes<br>
+        ✅ Use a dedicated egress proxy for outbound requests<br>
+        ✅ In AWS: enforce IMDSv2 (requires token header)
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-header">🔴 REAL-WORLD SSRF INCIDENTS</div>
+  <table>
+    <tr><th>Company</th><th>Year</th><th>Impact</th></tr>
+    <tr><td>Capital One</td><td>2019</td><td>SSRF → AWS metadata → 100M records stolen</td></tr>
+    <tr><td>GitLab</td><td>2021</td><td>SSRF led to RCE on internal services (CVE-2021-22214)</td></tr>
+    <tr><td>SSRF + Redis</td><td>Common</td><td>SSRF to localhost:6379 → Redis commands → RCE</td></tr>
+  </table>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a09" class="btn btn-ghost">← A09</a>
+  <a href="/vuln/xss" class="btn btn-green">Bonus: XSS →</a>
+</div>
+{% endblock %}

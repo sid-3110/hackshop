@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}File Upload{% endblock %}
+{% block content %}
+<div class="vuln-tag">📁 BONUS — UNRESTRICTED FILE UPLOAD</div>
+<h1>File Upload</h1>
+<p class="text-dim" style="margin-bottom:1.5rem;">Upload any file — no type restrictions, no size limits, no content scanning.</p>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK — Upload a Web Shell</div>
+    <form method="POST" enctype="multipart/form-data">
+      <label>FILE (try uploading a .py or .php web shell!)</label>
+      <input type="file" name="file">
+      <button type="submit" class="btn btn-attack" style="margin-top:0.5rem;">Upload File</button>
+    </form>
+    {% if msg %}
+    <div class="alert alert-error" style="margin-top:1rem;">{{ msg }}</div>
+    {% if filename %}
+    <div style="margin-top:0.5rem;">
+      <a href="/uploads/{{ filename }}" target="_blank" class="btn btn-attack">🌐 Access Uploaded File</a>
+    </div>
+    {% endif %}
+    {% endif %}
+    <div style="margin-top:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.78rem;line-height:1.8;">
+      <div class="text-dim">Create a shell.py and upload it:</div>
+      <pre>print("RCE via upload!")
+import os; print(os.popen('id').read())</pre>
+    </div>
+  </div>
+
+  <div class="explain-panel" style="margin:0;">
+    <div class="card-header">🧠 WHY IT'S DANGEROUS</div>
+    <p>Unrestricted file upload allows:</p>
+    <ul style="font-size:0.85rem;line-height:2;padding-left:1.5rem;color:var(--text);">
+      <li>Uploading web shells (.php, .py, .jsp)</li>
+      <li>Uploading malware served to other users</li>
+      <li>Overwriting existing files with path traversal</li>
+      <li>Denial of service with huge files</li>
+    </ul>
+    <h3 style="margin-top:1rem;">How to fix:</h3>
+    <pre style="font-size:0.78rem;"><span class="text-green">from werkzeug.utils import secure_filename</span>
+ALLOWED = {<span class="code-cyan">'png'</span>, <span class="code-cyan">'jpg'</span>, <span class="code-cyan">'gif'</span>}
+
+<span class="code-yellow">def</span> allowed(filename):
+    ext = filename.rsplit(<span class="code-cyan">'.'</span>, 1)[1].lower()
+    <span class="code-yellow">return</span> ext <span class="code-yellow">in</span> ALLOWED
+
+filename = secure_filename(f.filename)
+<span class="text-green"># Also: check MIME type, scan content,
+# store outside webroot</span></pre>
+  </div>
+</div>
+{% endblock %}

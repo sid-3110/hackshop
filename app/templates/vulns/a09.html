@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}A09 - Logging Failures{% endblock %}
+{% block a09_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">📋 A09:2021 — SECURITY LOGGING & MONITORING FAILURES &nbsp;|&nbsp; <span style="color:var(--blue);">MEDIUM</span></div>
+<h1>Logging & Monitoring Failures</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Without logging and monitoring, attacks go undetected. Breaches take an average of 197 days to find without proper logs.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>You can't defend what you can't see. Logging failures include:</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Login failures not logged (can't detect brute force)</li>
+    <li>High-value transactions with no audit trail</li>
+    <li>No alerts when access control is violated</li>
+    <li>Logs stored only locally (lost if server is compromised)</li>
+    <li>No monitoring for unusual patterns</li>
+  </ul>
+  <p><strong>HackShop's money transfer endpoint</strong> processes transactions with zero logging — an attacker could drain accounts with no trace.</p>
+</div>
+
+<div class="attack-panel">
+  <div class="card-header">💥 ATTACK — Transfer Money With Zero Trace</div>
+  <div class="grid-2">
+    <div>
+      <p>Send money transfers to the API. No audit log, no rate limiting, no monitoring — the transaction is invisible.</p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:2;">
+        <pre>curl -X POST /api/transfer \
+  -d "amount=10000&to=attacker"</pre>
+        <div class="text-yellow">→ Response: "success"</div>
+        <div class="text-red">→ No database log</div>
+        <div class="text-red">→ No alert triggered</div>
+        <div class="text-red">→ No rate limit (send 1000x freely)</div>
+      </div>
+      <div style="margin-bottom:0.5rem;">
+        <input type="number" id="amount" placeholder="Amount (e.g. 9999)" style="width:100%;margin-bottom:0.5rem;">
+        <input type="text" id="toUser" placeholder="To user (e.g. attacker)" style="width:100%;margin-bottom:0.5rem;">
+        <button onclick="doTransfer()" class="btn btn-attack">⚡ Send Unlogged Transfer</button>
+      </div>
+      <div id="transferResult" style="margin-top:0.75rem;font-family:var(--font-mono);font-size:0.82rem;"></div>
+    </div>
+    <div>
+      <h3>Vulnerable Code:</h3>
+      <pre><span class="code-yellow">@app.route</span>(<span class="code-cyan">'/api/transfer'</span>, methods=[<span class="code-cyan">'POST'</span>])
+<span class="code-yellow">def</span> transfer():
+    amount = request.form.get(<span class="code-cyan">'amount'</span>)
+    to_user = request.form.get(<span class="code-cyan">'to'</span>)
+    <span class="text-red"># No logging!
+    # No rate limiting!
+    # No authentication check!
+    # No input validation!
+    # No audit trail!</span>
+    <span class="code-yellow">return</span> jsonify({<span class="code-cyan">'status'</span>: <span class="code-cyan">'success'</span>})</pre>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX LOGGING FAILURES</div>
+  <pre><span class="code-yellow">import</span> logging
+
+logging.basicConfig(
+    level=logging.INFO,
+    format=<span class="code-cyan">'%(asctime)s %(levelname)s %(message)s'</span>,
+    handlers=[
+        logging.FileHandler(<span class="code-cyan">'audit.log'</span>),
+        logging.StreamHandler()
+    ]
+)
+
+<span class="code-yellow">@app.route</span>(<span class="code-cyan">'/api/transfer'</span>, methods=[<span class="code-cyan">'POST'</span>])
+<span class="code-yellow">@login_required</span>
+<span class="code-yellow">def</span> transfer():
+    user_id = session[<span class="code-cyan">'user_id'</span>]
+    amount = validate_amount(request.form.get(<span class="code-cyan">'amount'</span>))
+    to_user = request.form.get(<span class="code-cyan">'to'</span>)
+
+    <span class="text-green"># Log EVERY financial transaction</span>
+    logging.info(
+        f<span class="code-cyan">"TRANSFER user={user_id} amount={amount} to={to_user} ip={request.remote_addr}"</span>
+    )
+    <span class="text-green"># Alert on suspicious patterns</span>
+    <span class="code-yellow">if</span> amount > <span class="code-purple">10000</span>:
+        logging.warning(f<span class="code-cyan">"LARGE_TRANSFER user={user_id} amount={amount}"</span>)
+        notify_fraud_team(user_id, amount)</pre>
+  <div style="margin-top:1rem;font-size:0.82rem;line-height:2;">
+    ✅ Log: all auth events, access denials, validation failures, high-value operations<br>
+    ✅ Ship logs to a SIEM (Splunk, ELK, Datadog) — not just local files<br>
+    ✅ Alert on anomalies: 10 failed logins, large transfers, etc.<br>
+    ✅ Include: timestamp, user ID, IP, action, outcome in every log entry
+  </div>
+</div>
+
+<script>
+async function doTransfer() {
+  const amount = document.getElementById('amount').value;
+  const to = document.getElementById('toUser').value;
+  const result = document.getElementById('transferResult');
+  try {
+    const r = await fetch('/api/transfer', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: `amount=${amount}&to=${to}`
+    });
+    const data = await r.json();
+    result.innerHTML = `<div class="alert alert-error">💀 ${JSON.stringify(data)}<br><span style="color:var(--text-dim)">Check your server logs... nothing there. $${amount} transferred with zero trace.</span></div>`;
+  } catch(e) { result.textContent = 'Error: ' + e; }
+}
+</script>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a08" class="btn btn-ghost">← A08</a>
+  <a href="/vuln/a10" class="btn btn-green">Next: A10 SSRF →</a>
+</div>
+{% endblock %}

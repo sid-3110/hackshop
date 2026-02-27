@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}URL Fetcher - SSRF{% endblock %}
+{% block a10_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">🌍 A10 — SERVER-SIDE REQUEST FORGERY (SSRF)</div>
+<h1>URL Fetcher Tool</h1>
+<p class="text-dim" style="margin-bottom:1.5rem;">Fetches any URL from the server. No validation — use it to access internal services!</p>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 SSRF ATTACK</div>
+    <form method="POST">
+      <label>URL TO FETCH (no restrictions!)</label>
+      <input type="text" name="url" value="{{ url }}" placeholder="http://localhost/config">
+      <button type="submit" class="btn btn-attack">🚀 Fetch URL</button>
+    </form>
+    <div style="margin-top:1rem;background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.78rem;line-height:2;">
+      <div class="text-dim">Internal targets to try:</div>
+      <div class="text-green">http://localhost/config</div>
+      <div class="text-green">http://127.0.0.1:5000/api/users</div>
+      <div class="text-green">http://localhost/admin</div>
+      <div class="text-yellow">http://169.254.169.254/latest/meta-data/</div>
+      <div class="text-dim" style="font-size:0.72rem;">(AWS metadata — real creds in cloud!)</div>
+      <div class="text-green">http://localhost/api/token?username=admin</div>
+    </div>
+  </div>
+
+  <div>
+    {% if content %}
+    <div class="result-panel" style="margin:0;">
+      <div class="card-header">📡 SERVER RESPONSE (fetched from: {{ url }})</div>
+      <pre style="max-height:400px;overflow-y:auto;">{{ content }}</pre>
+    </div>
+    {% else %}
+    <div class="explain-panel" style="margin:0;">
+      <div class="card-header">🧠 HOW SSRF WORKS</div>
+      <p>When you submit a URL, this server makes an HTTP request to that URL. Since the request comes from the server (inside the network), it can reach:</p>
+      <ul style="font-size:0.85rem;line-height:2;padding-left:1.5rem;color:var(--text);">
+        <li>Localhost services (admin panels, databases)</li>
+        <li>Internal network IPs (10.x.x.x, 192.168.x.x)</li>
+        <li>Cloud metadata services (169.254.169.254)</li>
+        <li>Services behind firewalls</li>
+      </ul>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<a href="/vuln/a10" class="btn btn-green" style="margin-top:1rem;">📖 Learn About SSRF →</a>
+{% endblock %}

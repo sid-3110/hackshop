@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+{% block title %}A03 - Injection{% endblock %}
+{% block a03_active %}active{% endblock %}
+{% block content %}
+
+<div class="vuln-tag">💉 A03:2021 — INJECTION &nbsp;|&nbsp; <span style="color:var(--red);">CRITICAL</span></div>
+<h1>Injection</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Untrusted data is sent to an interpreter as part of a command or query. The attacker's data changes the intended execution.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>Injection happens when user input is embedded directly into a command or query without sanitization. The server can't tell the difference between the attacker's code and the intended command.</p>
+  <p><strong>HackShop has TWO injection flaws:</strong></p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li><strong>SQL Injection</strong> — in the login form and product search</li>
+    <li><strong>Command Injection</strong> — in the network ping tool</li>
+  </ul>
+</div>
+
+<div class="attack-panel">
+  <div class="card-header">💥 ATTACK #1 — SQL Injection (Login Bypass)</div>
+  <div class="grid-2">
+    <div>
+      <p>The login form takes your username and inserts it directly into a SQL query. By injecting SQL syntax, we can make the query always return true — bypassing authentication entirely.</p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;margin:1rem 0;">
+        <div class="text-dim">Enter this as the username:</div>
+        <div class="text-green" style="font-size:1rem;letter-spacing:1px;">admin'--</div>
+        <div class="text-dim">Password: anything</div>
+      </div>
+      <p style="font-size:0.82rem;">The <code>'</code> closes the string, and <code>--</code> comments out the rest of the query including the password check.</p>
+      <a href="/login" target="_blank" class="btn btn-attack" style="margin-top:0.5rem;">⚡ Try Login Bypass</a>
+    </div>
+    <div>
+      <h3>What the SQL looks like:</h3>
+      <pre>Normal query:
+SELECT * FROM users WHERE
+  username='alice'
+  AND password='hash'
+
+After injection with admin'-- :
+SELECT * FROM users WHERE
+  username='admin'--'
+  AND password='...'
+
+Which executes as:
+SELECT * FROM users WHERE
+  username='admin'
+-- AND password=... (commented out!)
+
+Result: Returns admin without password!</pre>
+    </div>
+  </div>
+
+  <hr>
+  <div class="grid-2" style="margin-top:1rem;">
+    <div>
+      <h3>💥 ATTACK #2 — UNION Injection (Data Extraction)</h3>
+      <p style="font-size:0.85rem;">In the search box, extract all usernames and passwords using UNION injection:</p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.8rem;margin:1rem 0;line-height:1.8;">
+        <div class="text-dim">Search for this:</div>
+        <div class="text-green">%' UNION SELECT id,username,password,description FROM users--</div>
+      </div>
+      <a href="/search?q=%25%27%20UNION%20SELECT%20id%2Cusername%2Cpassword%2Cdescription%20FROM%20users--" target="_blank" class="btn btn-attack">⚡ UNION Inject Search</a>
+    </div>
+    <div>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.78rem;line-height:2;">
+        <div class="text-dim">VULNERABLE CODE in app.py:</div>
+        <pre>raw_query = f"""SELECT * FROM products
+WHERE name LIKE '%{'{'}query{'}'}%'"""
+# f-string directly embeds user input!</pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="attack-panel" style="margin-top:1.5rem;">
+  <div class="card-header">💥 ATTACK #3 — Command Injection (Ping Tool)</div>
+  <div class="grid-2">
+    <div>
+      <p>The ping tool runs <code>ping -c 2 {host}</code> using <code>shell=True</code>. By injecting shell operators, we can run any command on the server.</p>
+      <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;line-height:2;margin:1rem 0;">
+        <div class="text-dim">Try these in the hostname field:</div>
+        <div class="text-green">google.com; whoami</div>
+        <div class="text-green">google.com; cat /etc/passwd</div>
+        <div class="text-green">google.com; ls -la</div>
+        <div class="text-green">google.com && id && uname -a</div>
+      </div>
+      <a href="/ping" target="_blank" class="btn btn-attack">⚡ Go to Ping Tool</a>
+    </div>
+    <div>
+      <h3>Why this works:</h3>
+      <pre>host = "google.com; whoami"
+cmd = f"ping -c 2 {'{'}host{'}'}"
+# Becomes:
+# ping -c 2 google.com; whoami
+
+subprocess.check_output(
+    cmd,
+    shell=True  # NEVER with user input!
+)
+# ; runs next command independently
+# whoami runs with server privileges!</pre>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX INJECTION</div>
+  <div class="grid-2">
+    <div>
+      <h3>SQL: Use Parameterized Queries</h3>
+      <pre># VULNERABLE
+query = f"SELECT * FROM users WHERE username='{'{'}username{'}'}'"
+
+# SECURE - Parameterized
+query = "SELECT * FROM users WHERE username=?"
+db.execute(query, (username,))
+# The ? is NEVER treated as SQL
+# Even if username = "admin'--"</pre>
+    </div>
+    <div>
+      <h3>OS Commands: Use Arrays, Not Strings</h3>
+      <pre># VULNERABLE
+subprocess.check_output(
+    f"ping -c 2 {'{'}host{'}'}",
+    shell=True
+)
+
+# SECURE - Array args, no shell
+subprocess.check_output(
+    ["ping", "-c", "2", host],
+    shell=False
+)
+# No shell = no injection possible</pre>
+    </div>
+  </div>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a02" class="btn btn-ghost">← A02</a>
+  <a href="/search" class="btn btn-ghost">🔍 Try Search Injection</a>
+  <a href="/ping" class="btn btn-ghost">📡 Try Ping Injection</a>
+  <a href="/vuln/a04" class="btn btn-green">Next: A04 Insecure Design →</a>
+</div>
+{% endblock %}

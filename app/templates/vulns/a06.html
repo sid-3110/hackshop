@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}A06 - Vulnerable Components{% endblock %}
+{% block a06_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">📦 A06:2021 — VULNERABLE & OUTDATED COMPONENTS &nbsp;|&nbsp; <span style="color:var(--yellow);">MEDIUM</span></div>
+<h1>Vulnerable & Outdated Components</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Using components with known security vulnerabilities gives attackers a ready-made exploit.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>Modern applications are mostly dependencies. Every library you use could have a known CVE. Attackers search for apps running vulnerable versions and apply known exploits automatically.</p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Using outdated versions of Flask, Django, Spring, etc.</li>
+    <li>Not scanning with <code>pip-audit</code> or <code>npm audit</code></li>
+    <li>Ignoring dependency update notifications</li>
+    <li>Using abandoned libraries with no security support</li>
+  </ul>
+</div>
+
+<div class="attack-panel">
+  <div class="card-header">💥 ATTACK — Identify Vulnerable Libraries</div>
+  <p>HackShop's dependencies are intentionally outdated. Here are the known CVEs present in this app:</p>
+  <a href="/components" target="_blank" class="btn btn-attack" style="margin-bottom:1rem;">⚡ View Vulnerable Components</a>
+  <table style="margin-top:1rem;">
+    <tr><th>Library</th><th>Installed</th><th>CVE</th><th>Severity</th><th>What it allows</th></tr>
+    <tr><td>Flask</td><td class="text-red">1.0.2</td><td><code>CVE-2018-1000656</code></td><td><span class="badge badge-high">HIGH</span></td><td>Denial of service via malformed JSON</td></tr>
+    <tr><td>Jinja2</td><td class="text-red">2.10</td><td><code>CVE-2019-10906</code></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Sandbox escape</td></tr>
+    <tr><td>Werkzeug</td><td class="text-red">0.14.1</td><td><code>CVE-2019-14806</code></td><td><span class="badge badge-high">HIGH</span></td><td>Predictable secret key</td></tr>
+    <tr><td>PyYAML</td><td class="text-red">3.13</td><td><code>CVE-2017-18342</code></td><td><span class="badge badge-critical">CRITICAL</span></td><td>Arbitrary code execution</td></tr>
+    <tr><td>Pillow</td><td class="text-red">5.4.1</td><td><code>CVE-2019-16865</code></td><td><span class="badge badge-high">HIGH</span></td><td>DoS via malformed image</td></tr>
+    <tr><td>requests</td><td class="text-red">2.18.4</td><td><code>CVE-2018-18074</code></td><td><span class="badge badge-medium">MEDIUM</span></td><td>Credential leak via redirects</td></tr>
+  </table>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX IT</div>
+  <div class="grid-2">
+    <div>
+      <h3>Scan for vulnerabilities</h3>
+      <pre># Python
+pip install pip-audit
+pip-audit
+
+# Node.js
+npm audit
+npm audit fix
+
+# Docker images
+docker scout cves myimage</pre>
+    </div>
+    <div>
+      <h3>Automate with CI/CD</h3>
+      <pre># GitHub Actions example
+- name: Security Audit
+  run: |
+    pip install pip-audit
+    pip-audit --exit-code 1
+# Fails the build on vulnerabilities!
+
+# Also use: Dependabot, Snyk, Socket.dev</pre>
+    </div>
+  </div>
+  <div style="margin-top:1rem;font-size:0.82rem;line-height:2;">
+    ✅ Keep a full inventory of all components and versions<br>
+    ✅ Monitor NVD and GitHub Advisory for your dependencies<br>
+    ✅ Remove unused dependencies<br>
+    ✅ Prefer actively maintained libraries
+  </div>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a05" class="btn btn-ghost">← A05</a>
+  <a href="/vuln/a07" class="btn btn-green">Next: A07 Auth Failures →</a>
+</div>
+{% endblock %}

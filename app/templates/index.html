@@ -1,0 +1,271 @@
+{% extends "base.html" %}
+{% block title %}HackShop - OWASP Learning Lab{% endblock %}
+{% block content %}
+
+<style>
+.hero { text-align: center; padding: 4rem 2rem; position: relative; }
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 60% 50% at 50% 0%, rgba(0,255,136,0.06) 0%, transparent 70%);
+  pointer-events: none;
+}
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 4px;
+  color: var(--green);
+  text-transform: uppercase;
+  margin-bottom: 1.5rem;
+}
+.hero h1 {
+  font-size: 3rem;
+  line-height: 1.1;
+  margin-bottom: 1rem;
+  background: linear-gradient(135deg, #fff 0%, #00ff88 60%, #00d1ff 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.hero-sub {
+  font-size: 1rem;
+  color: var(--text-dim);
+  max-width: 560px;
+  margin: 0 auto 2.5rem;
+  line-height: 1.7;
+}
+.terminal-demo {
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  max-width: 600px;
+  margin: 2rem auto;
+  text-align: left;
+  overflow: hidden;
+}
+.terminal-bar {
+  background: var(--bg2);
+  padding: 0.6rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+.dot { width: 10px; height: 10px; border-radius: 50%; }
+.dot-red { background: #ff5f57; }
+.dot-yellow { background: #ffbd2e; }
+.dot-green { background: #28c840; }
+.terminal-title { font-family: var(--font-mono); font-size: 0.72rem; color: var(--text-dim); margin-left: auto; margin-right: auto; }
+.terminal-body { padding: 1.2rem 1.5rem; font-family: var(--font-mono); font-size: 0.8rem; line-height: 2; }
+.t-line { display: flex; gap: 0.5rem; }
+.t-prompt { color: var(--green); }
+.t-cmd { color: var(--text-bright); }
+.t-out { color: var(--text-dim); }
+.t-success { color: var(--green); }
+.t-danger { color: var(--red); }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0} }
+.cursor { display: inline-block; width: 8px; height: 14px; background: var(--green); animation: blink 1s infinite; vertical-align: middle; }
+.vuln-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+  margin-top: 2rem;
+}
+.vuln-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1.2rem;
+  text-decoration: none;
+  transition: all 0.2s;
+  display: block;
+  position: relative;
+  overflow: hidden;
+}
+.vuln-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  background: var(--card-color, var(--green));
+  transform: scaleX(0);
+  transition: transform 0.3s;
+}
+.vuln-card:hover { border-color: var(--text-dim); transform: translateY(-2px); }
+.vuln-card:hover::before { transform: scaleX(1); }
+.vc-num { font-family: var(--font-display); font-size: 0.65rem; letter-spacing: 2px; color: var(--text-dim); margin-bottom: 0.5rem; }
+.vc-title { font-size: 0.95rem; font-weight: 600; color: var(--text-bright); margin-bottom: 0.4rem; }
+.vc-desc { font-size: 0.78rem; color: var(--text-dim); line-height: 1.5; }
+.vc-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: 0.75rem; }
+.how-section { margin-top: 3rem; }
+.how-steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
+.how-step {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  padding: 1.2rem;
+  text-align: center;
+  position: relative;
+}
+.how-step:not(:last-child)::after {
+  content: '→';
+  position: absolute;
+  right: -0.6rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--text-dim);
+  font-size: 1rem;
+  z-index: 1;
+}
+.how-step-icon { font-size: 1.5rem; margin-bottom: 0.5rem; }
+.how-step-title { font-size: 0.72rem; font-family: var(--font-mono); color: var(--text-bright); letter-spacing: 1px; }
+@media(max-width:700px){.how-steps{grid-template-columns:1fr;} .how-step::after{display:none;}}
+</style>
+
+<div class="hero">
+  <div class="hero-eyebrow">⚡ Open-Source Security Learning Lab</div>
+  <h1>Break It.<br>Learn It.</h1>
+  <p class="hero-sub">
+    An intentionally vulnerable web app that teaches OWASP Top 10 by letting you actually hack it — with real-time explanations of what broke and why.
+  </p>
+  <div class="flex gap2" style="justify-content:center;flex-wrap:wrap;">
+    <a href="/vuln/a01" class="btn btn-attack" style="font-size:0.95rem;padding:0.8rem 2rem;">
+      💥 Start Attacking
+    </a>
+    <a href="/register" class="btn btn-green" style="font-size:0.95rem;padding:0.8rem 2rem;">
+      🧪 Create Account
+    </a>
+  </div>
+
+  <div class="terminal-demo">
+    <div class="terminal-bar">
+      <div class="dot dot-red"></div>
+      <div class="dot dot-yellow"></div>
+      <div class="dot dot-green"></div>
+      <div class="terminal-title">hackshop — bash</div>
+    </div>
+    <div class="terminal-body">
+      <div class="t-line"><span class="t-prompt">user@hackshop:~$</span><span class="t-cmd"> curl "/login" -d "username=admin'--&password=x"</span></div>
+      <div class="t-line"><span class="t-out">→ SQL Query: SELECT * FROM users WHERE username='admin'--' AND password='...'</span></div>
+      <div class="t-line"><span class="t-success">✓ Login successful as ADMIN (no password needed!)</span></div>
+      <div class="t-line"><span class="t-prompt">user@hackshop:~$</span><span class="t-danger"> 🚨 SQL Injection — A03 Injection</span></div>
+      <div class="t-line"><span class="t-prompt">user@hackshop:~$</span><span class="cursor"></span></div>
+    </div>
+  </div>
+</div>
+
+<div class="how-section">
+  <h2 style="text-align:center;margin-bottom:1.5rem;font-family:var(--font-display);letter-spacing:3px;color:var(--text-dim);">HOW LEARNING WORKS</h2>
+  <div class="how-steps">
+    <div class="how-step">
+      <div class="how-step-icon">🧠</div>
+      <div class="how-step-title">READ EXPLANATION</div>
+      <p style="font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;margin-bottom:0;">Plain English. No jargon.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-step-icon">🧪</div>
+      <div class="how-step-title">TRY THE ATTACK</div>
+      <p style="font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;margin-bottom:0;">Exact inputs provided.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-step-icon">💥</div>
+      <div class="how-step-title">SEE IT BREAK</div>
+      <p style="font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;margin-bottom:0;">Live exploitation happens.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-step-icon">🔬</div>
+      <div class="how-step-title">UNDERSTAND WHY</div>
+      <p style="font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;margin-bottom:0;">Root cause analysis.</p>
+    </div>
+    <div class="how-step">
+      <div class="how-step-icon">🛡️</div>
+      <div class="how-step-title">LEARN THE FIX</div>
+      <p style="font-size:0.72rem;color:var(--text-dim);margin-top:0.3rem;margin-bottom:0;">Secure code shown.</p>
+    </div>
+  </div>
+</div>
+
+<div style="margin-top:3rem;">
+  <h2 style="font-family:var(--font-display);letter-spacing:3px;color:var(--text-dim);margin-bottom:0.5rem;">ALL 10 OWASP VULNERABILITIES</h2>
+  <p style="color:var(--text-dim);font-size:0.82rem;">Each one is live and exploitable in this app.</p>
+  <div class="vuln-grid">
+    <a href="/vuln/a01" class="vuln-card" style="--card-color:var(--red);">
+      <div class="vc-num">A01:2021</div>
+      <div class="vc-title">🔓 Broken Access Control</div>
+      <div class="vc-desc">Access the admin panel as a regular user. View other users' private data via IDOR.</div>
+      <div class="vc-bottom"><span class="tag badge-critical">CRITICAL</span><span style="font-size:0.72rem;color:var(--text-dim);">#1 ranked →</span></div>
+    </a>
+    <a href="/vuln/a02" class="vuln-card" style="--card-color:var(--orange);">
+      <div class="vc-num">A02:2021</div>
+      <div class="vc-title">🔐 Cryptographic Failures</div>
+      <div class="vc-desc">Dump the database and crack MD5 passwords. See sensitive data exposed over API.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Data leak →</span></div>
+    </a>
+    <a href="/vuln/a03" class="vuln-card" style="--card-color:var(--red);">
+      <div class="vc-num">A03:2021</div>
+      <div class="vc-title">💉 Injection</div>
+      <div class="vc-desc">SQL Injection to bypass login and dump data. Command injection in the ping tool.</div>
+      <div class="vc-bottom"><span class="tag badge-critical">CRITICAL</span><span style="font-size:0.72rem;color:var(--text-dim);">Classic hack →</span></div>
+    </a>
+    <a href="/vuln/a04" class="vuln-card" style="--card-color:var(--orange);">
+      <div class="vc-num">A04:2021</div>
+      <div class="vc-title">🏗 Insecure Design</div>
+      <div class="vc-desc">Password reset leaks credentials. No rate limiting. Flawed business logic.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Design flaw →</span></div>
+    </a>
+    <a href="/vuln/a05" class="vuln-card" style="--card-color:var(--yellow);">
+      <div class="vc-num">A05:2021</div>
+      <div class="vc-title">⚙️ Security Misconfiguration</div>
+      <div class="vc-desc">Access the /config endpoint — see secret keys, DB path, and server environment.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Config leak →</span></div>
+    </a>
+    <a href="/vuln/a06" class="vuln-card" style="--card-color:var(--yellow);">
+      <div class="vc-num">A06:2021</div>
+      <div class="vc-title">📦 Vulnerable Components</div>
+      <div class="vc-desc">This app uses outdated libraries with known CVEs. See which ones and why they're dangerous.</div>
+      <div class="vc-bottom"><span class="tag badge-medium">MEDIUM</span><span style="font-size:0.72rem;color:var(--text-dim);">Known CVEs →</span></div>
+    </a>
+    <a href="/vuln/a07" class="vuln-card" style="--card-color:var(--orange);">
+      <div class="vc-num">A07:2021</div>
+      <div class="vc-title">🔑 Auth & Session Failures</div>
+      <div class="vc-desc">Forge authentication tokens. Session fixation. Predictable token generation exploits.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Token forge →</span></div>
+    </a>
+    <a href="/vuln/a08" class="vuln-card" style="--card-color:var(--orange);">
+      <div class="vc-num">A08:2021</div>
+      <div class="vc-title">⚠️ Software Integrity Failures</div>
+      <div class="vc-desc">Insecure deserialization with Python pickle. Craft a payload and send it to the server.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Deserialize →</span></div>
+    </a>
+    <a href="/vuln/a09" class="vuln-card" style="--card-color:var(--blue);">
+      <div class="vc-num">A09:2021</div>
+      <div class="vc-title">📋 Logging & Monitoring Failures</div>
+      <div class="vc-desc">Perform financial transfers that leave zero traces. No audit trail, no alerts.</div>
+      <div class="vc-bottom"><span class="tag badge-medium">MEDIUM</span><span style="font-size:0.72rem;color:var(--text-dim);">No trace →</span></div>
+    </a>
+    <a href="/vuln/a10" class="vuln-card" style="--card-color:var(--purple);">
+      <div class="vc-num">A10:2021</div>
+      <div class="vc-title">🌍 Server-Side Request Forgery</div>
+      <div class="vc-desc">Force the server to fetch internal URLs — access cloud metadata and internal services.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Internal scan →</span></div>
+    </a>
+    <a href="/vuln/xss" class="vuln-card" style="--card-color:var(--cyan);">
+      <div class="vc-num">BONUS</div>
+      <div class="vc-title">📝 Cross-Site Scripting (XSS)</div>
+      <div class="vc-desc">Inject JavaScript into product comments. Stored XSS that attacks every visitor.</div>
+      <div class="vc-bottom"><span class="tag badge-high">HIGH</span><span style="font-size:0.72rem;color:var(--text-dim);">Script inject →</span></div>
+    </a>
+  </div>
+</div>
+
+<div class="card" style="margin-top:2rem;text-align:center;">
+  <div style="font-family:var(--font-mono);font-size:0.7rem;color:var(--text-dim);letter-spacing:2px;">QUICK START</div>
+  <p style="margin-top:0.75rem;color:var(--text-dim);max-width:500px;margin-left:auto;margin-right:auto;">
+    <a href="/register">Create an account</a>, then <a href="/login">login</a> and pick any OWASP module from the sidebar to start attacking.
+    No tools needed — everything is built in.
+  </p>
+  <div class="flex gap2" style="justify-content:center;margin-top:1rem;flex-wrap:wrap;">
+    <a href="/login" class="btn btn-ghost">Login as alice/alice123</a>
+    <a href="/vuln/a03" class="btn btn-attack">Start with SQL Injection →</a>
+  </div>
+</div>
+{% endblock %}

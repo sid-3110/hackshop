@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Vulnerable Components{% endblock %}
+{% block a06_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">📦 A06 — VULNERABLE & OUTDATED COMPONENTS</div>
+<h1>Installed Dependencies</h1>
+<p class="text-dim" style="margin-bottom:1.5rem;">This app uses intentionally outdated libraries with known CVEs.</p>
+
+<div class="card">
+  <table>
+    <tr><th>Library</th><th>Version</th><th>CVE</th><th>Severity</th><th>Attack Vector</th></tr>
+    {% for lib in libs %}
+    <tr>
+      <td><strong>{{ lib.name }}</strong></td>
+      <td><code class="text-red">{{ lib.version }}</code></td>
+      <td><code>{{ lib.cve }}</code></td>
+      <td><span class="badge badge-{{ lib.severity.lower() }}">{{ lib.severity }}</span></td>
+      <td style="font-size:0.78rem;color:var(--text-dim);">
+        {% if lib.name == 'Flask' %}Denial of Service via malformed JSON
+        {% elif lib.name == 'Jinja2' %}Sandbox escape in environment
+        {% elif lib.name == 'Werkzeug' %}Predictable secret key generation
+        {% elif lib.name == 'PyYAML' %}Arbitrary code execution via yaml.load()
+        {% elif lib.name == 'Pillow' %}DoS via malformed TIFF images
+        {% elif lib.name == 'requests' %}Credential leak via HTTP redirects
+        {% endif %}
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="fix-panel" style="margin-top:1.5rem;">
+  <div class="card-header">🛡️ HOW TO FIX</div>
+  <pre><span class="text-green"># Audit your dependencies</span>
+pip install pip-audit
+pip-audit
+
+<span class="text-green"># Update all packages</span>
+pip install --upgrade flask jinja2 werkzeug pyyaml pillow requests
+
+<span class="text-green"># Pin secure versions in requirements.txt</span>
+Flask==3.0.3
+Jinja2==3.1.4
+Werkzeug==3.0.3</pre>
+</div>
+<a href="/vuln/a06" class="btn btn-green" style="margin-top:1rem;">📖 Learn About A06 →</a>
+{% endblock %}

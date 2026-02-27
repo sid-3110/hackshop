@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}A04 - Insecure Design{% endblock %}
+{% block a04_active %}active{% endblock %}
+{% block content %}
+<div class="vuln-tag">🏗 A04:2021 — INSECURE DESIGN &nbsp;|&nbsp; <span style="color:var(--orange);">HIGH</span></div>
+<h1>Insecure Design</h1>
+<p class="text-dim" style="margin-bottom:2rem;">Security flaws built into the design itself — not implementation bugs, but fundamentally broken workflows.</p>
+
+<div class="explain-panel">
+  <div class="card-header">🧠 WHAT IS IT?</div>
+  <p>Unlike other vulnerabilities where a secure design exists but was poorly implemented, <strong>Insecure Design</strong> means security was never considered during architecture. No amount of perfect code can fix a broken design.</p>
+  <p><strong>Examples in HackShop:</strong></p>
+  <ul style="color:var(--text);font-size:0.88rem;line-height:2;padding-left:1.5rem;">
+    <li>Password reset reveals the actual password hash (design should use secure tokens)</li>
+    <li>No rate limiting on login (infinite password guessing allowed)</li>
+    <li>No CAPTCHA or lockout mechanism anywhere</li>
+  </ul>
+</div>
+
+<div class="grid-2">
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #1 — Password Reset Leaks Credentials</div>
+    <p>The "forgot password" feature returns the user's MD5 hash directly. An attacker who knows a username gets the hash and can crack it offline.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:2;">
+      <div class="text-dim">Enter username:</div>
+      <div class="text-green">alice</div>
+      <div class="text-red">Server returns: "Your hash is 0192023a7bbd..."</div>
+      <div class="text-dim">Take to crackstation.net → alice123</div>
+    </div>
+    <a href="/forgot-password" target="_blank" class="btn btn-attack">⚡ Try Broken Password Reset</a>
+  </div>
+
+  <div class="attack-panel">
+    <div class="card-header">💥 ATTACK #2 — No Rate Limiting on Login</div>
+    <p>Try guessing passwords in a loop — the server responds to every attempt with no delay, lockout, or alert.</p>
+    <div style="background:var(--bg3);border:1px solid var(--border);border-radius:4px;padding:1rem;font-family:var(--font-mono);font-size:0.82rem;margin:1rem 0;line-height:1.8;">
+      <pre>for password in ["admin","password","123456"]:
+    r = requests.post("/login", data={
+        "username": "admin",
+        "password": password
+    })
+    # No lockout, no CAPTCHA, no delay!</pre>
+    </div>
+  </div>
+</div>
+
+<div class="fix-panel">
+  <div class="card-header">🛡️ HOW TO FIX INSECURE DESIGN</div>
+  <div style="font-size:0.85rem;line-height:2;">
+    <strong>Password Reset — Correct Design:</strong><br>
+    1. User requests reset — generate a cryptographically random token (NOT the password!)<br>
+    2. Store token with expiry (e.g. 1 hour) in database<br>
+    3. Email a link with the token to the user's registered address<br>
+    4. User clicks link — verify token — allow new password entry<br>
+    5. Token is single-use and deleted after use<br><br>
+    <strong>Rate Limiting:</strong><br>
+    ✅ Lock account after 5 failed attempts (temporary lockout)<br>
+    ✅ Implement exponential backoff delays<br>
+    ✅ Use CAPTCHA after repeated failures<br>
+    ✅ Alert on abnormal login patterns
+  </div>
+  <pre style="margin-top:1rem;"># Flask-Limiter example
+from flask_limiter import Limiter
+
+limiter = Limiter(app, key_func=get_remote_address)
+
+@app.route('/login', methods=['POST'])
+@limiter.limit("5 per minute")  # Max 5 attempts/min
+def login():
+    ...</pre>
+</div>
+
+<div class="flex gap2" style="margin-top:1rem;">
+  <a href="/vuln/a03" class="btn btn-ghost">← A03</a>
+  <a href="/vuln/a05" class="btn btn-green">Next: A05 Misconfiguration →</a>
+</div>
+{% endblock %}
